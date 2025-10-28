@@ -1,0 +1,250 @@
+<div class="app-container">
+  <!-- Navigation Bar -->
+  <nav class="navbar">
+    <div class="nav-content">
+      <div class="logo" (click)="navigateTo('home')">
+        <div class="logo-icon">MF</div>
+        <span class="logo-text">MegaFlip</span>
+      </div>
+      
+      <div class="search-bar">
+        <input 
+          type="text" 
+          placeholder="Search products..." 
+          [value]="searchQuery()"
+          (input)="handleSearch($event)"
+        />
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.35-4.35"></path>
+        </svg>
+      </div>
+      
+      <div class="nav-actions">
+        @if (isLoggedIn()) {
+          <span class="user-name">Hi, {{ currentUser()?.name }}!</span>
+          <button class="nav-btn" (click)="navigateTo('cart')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <circle cx="9" cy="21" r="1"></circle>
+              <circle cx="20" cy="21" r="1"></circle>
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+            </svg>
+            Cart ({{ cartCount }})
+          </button>
+          <button class="nav-btn logout-btn" (click)="handleLogout()">Logout</button>
+        } @else {
+          <button class="nav-btn" (click)="navigateTo('login')">Login</button>
+          <button class="nav-btn signup-btn" (click)="navigateTo('signup')">Sign Up</button>
+        }
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Home View -->
+    @if (currentView() === 'home') {
+      <div class="home-view">
+        <!-- Hero Section -->
+        <section class="hero">
+          <h1>Welcome to MegaFlip</h1>
+          <p>Discover amazing products at unbeatable prices</p>
+        </section>
+
+        <!-- Category Filter -->
+        <div class="category-filter">
+          @for (cat of categories; track cat) {
+            <button 
+              class="category-btn"
+              [class.active]="selectedCategory() === cat"
+              (click)="filterByCategory(cat)"
+            >
+              {{ cat }}
+            </button>
+          }
+        </div>
+
+        <!-- Products Grid -->
+        <div class="products-grid">
+          @for (product of filteredProducts; track product.id) {
+            <div class="product-card">
+              <img [src]="product.image" [alt]="product.name" />
+              <div class="product-info">
+                <h3>{{ product.name }}</h3>
+                <p class="product-category">{{ product.category }}</p>
+                <p class="product-description">{{ product.description }}</p>
+                <div class="product-footer">
+                  <span class="price">₹{{ product.price }}</span>
+                  <div class="product-actions">
+                    <button class="btn-add-cart" (click)="addToCart(product)">
+                      Add to Cart
+                    </button>
+                    <button class="btn-buy-now" (click)="buyNow(product)">
+                      Buy Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (filteredProducts.length === 0) {
+          <div class="no-products">
+            <p>No products found matching your search.</p>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Login View -->
+    @if (currentView() === 'login') {
+      <div class="auth-view">
+        <div class="auth-card">
+          <h2>Login to MegaFlip</h2>
+          <form (submit)="$event.preventDefault(); handleLogin()">
+            <div class="form-group">
+              <label>Email</label>
+              <input 
+                type="email" 
+                [value]="loginEmail()"
+                (input)="loginEmail.set($any($event.target).value)"
+                placeholder="Enter your email"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input 
+                type="password"
+                [value]="loginPassword()"
+                (input)="loginPassword.set($any($event.target).value)"
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+            <button type="submit" class="btn-submit">Login</button>
+          </form>
+          <p class="auth-switch">
+            Don't have an account? 
+            <a (click)="navigateTo('signup')">Sign up here</a>
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Signup View -->
+    @if (currentView() === 'signup') {
+      <div class="auth-view">
+        <div class="auth-card">
+          <h2>Create Account</h2>
+          <form (submit)="$event.preventDefault(); handleSignup()">
+            <div class="form-group">
+              <label>Name</label>
+              <input 
+                type="text"
+                [value]="signupName()"
+                (input)="signupName.set($any($event.target).value)"
+                placeholder="Enter your name"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input 
+                type="email"
+                [value]="signupEmail()"
+                (input)="signupEmail.set($any($event.target).value)"
+                placeholder="Enter your email"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input 
+                type="password"
+                [value]="signupPassword()"
+                (input)="signupPassword.set($any($event.target).value)"
+                placeholder="Create a password"
+                required
+              />
+            </div>
+            <button type="submit" class="btn-submit">Sign Up</button>
+          </form>
+          <p class="auth-switch">
+            Already have an account? 
+            <a (click)="navigateTo('login')">Login here</a>
+          </p>
+        </div>
+      </div>
+    }
+
+    <!-- Cart View -->
+    @if (currentView() === 'cart') {
+      <div class="cart-view">
+        <h2>Shopping Cart</h2>
+        
+        @if (cartItems().length === 0) {
+          <div class="empty-cart">
+            <p>Your cart is empty</p>
+            <button class="btn-continue" (click)="navigateTo('home')">
+              Continue Shopping
+            </button>
+          </div>
+        } @else {
+          <div class="cart-content">
+            <div class="cart-items">
+              @for (item of cartItems(); track item.id) {
+                <div class="cart-item">
+                  <img [src]="item.image" [alt]="item.name" />
+                  <div class="cart-item-info">
+                    <h3>{{ item.name }}</h3>
+                    <p class="cart-item-price">₹{{ item.price }}</p>
+                    <div class="quantity-controls">
+                      <button (click)="updateQuantity(item.id, -1)">-</button>
+                      <span>{{ item.quantity }}</span>
+                      <button (click)="updateQuantity(item.id, 1)">+</button>
+                    </div>
+                  </div>
+                  <div class="cart-item-actions">
+                    <p class="item-total">₹{{ item.price * item.quantity }}</p>
+                    <button class="btn-remove" (click)="removeFromCart(item.id)">
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+            
+            <div class="cart-summary">
+              <h3>Order Summary</h3>
+              <div class="summary-row">
+                <span>Subtotal</span>
+                <span>₹{{ cartTotal }}</span>
+              </div>
+              <div class="summary-row">
+                <span>Shipping</span>
+                <span>Free</span>
+              </div>
+              <div class="summary-row total">
+                <span>Total</span>
+                <span>₹{{ cartTotal }}</span>
+              </div>
+              <button class="btn-checkout" (click)="checkout()">
+                Proceed to Checkout
+              </button>
+              <button class="btn-continue-shopping" (click)="navigateTo('home')">
+                Continue Shopping
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>&copy; 2025 MegaFlip. All rights reserved. | College Project</p>
+  </footer>
+</div>
